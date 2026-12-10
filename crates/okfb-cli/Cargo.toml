@@ -1,0 +1,13 @@
+[package]
+name = "okfb-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "okfb"
+path = "src/main.rs"
+
+[dependencies]
+okfb-core = { path = "../okfb-core" }
+serde_json.workspace = true

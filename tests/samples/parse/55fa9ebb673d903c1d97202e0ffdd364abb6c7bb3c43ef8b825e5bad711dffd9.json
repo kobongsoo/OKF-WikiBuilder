@@ -1,0 +1,101 @@
+{
+ "schema": 1,
+ "blocks_version": 11,
+ "parser": "struct_docparse 0.7.0 (시험용 가짜)",
+ "format": "txt",
+ "title": "사내 메신저 사용 매뉴얼",
+ "pages": 1,
+ "warnings": [],
+ "blocks": [
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "사내 메신저 사용 매뉴얼",
+   "page": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "이 매뉴얼은 가나다 주식회사 사내 메신저의 설치와 기본 사용법을 설명한다.",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "1. 설치",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "1.1 내려받기",
+   "page": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "사내 포털의 자료실에서 설치 파일을 내려받는다.",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "1.2 설치하기",
+   "page": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "내려받은 파일을 실행하고 화면의 안내에 따라 설치를 마친다.",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "2. 로그인",
+   "page": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "사번과 사내 계정 비밀번호로 로그인한다. 비밀번호를 5회 틀리면 계정이 잠긴다.",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "3. 대화하기",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "3.1 1:1 대화",
+   "page": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "조직도에서 상대를 찾아 두 번 누르면 대화창이 열린다.",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "3.2 그룹 대화",
+   "page": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "대화창의 초대 단추로 최대 50명까지 초대할 수 있다.",
+   "page": 1
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "4. 문의",
+   "page": 1
+  },
+  {
+   "type": "paragraph",
+   "text": "메신저 오류는 정보시스템팀 내선 1234로 문의한다.",
+   "page": 1
+  }
+ ],
+ "parser_version": "0.7.0"
+}

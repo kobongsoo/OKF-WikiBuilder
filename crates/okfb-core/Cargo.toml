@@ -1,0 +1,19 @@
+[package]
+name = "okfb-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OKF 빌더 본체 — 문서 폴더를 OKF v0.3 번들로"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+fancy-regex.workspace = true
+once_cell.workspace = true
+libloading.workspace = true
+chrono.workspace = true
+unicode-normalization.workspace = true
+sha2.workspace = true
+yaml-rust2.workspace = true
+ureq.workspace = true

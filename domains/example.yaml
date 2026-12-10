@@ -1,0 +1,22 @@
+# 주제(domain) 목록 예시 — 번들마다 하나 (설계서 4.11)
+# - 실제 회사 · 기관의 주제 목록은 이 저장소에 두지 않는다 (domains/ 의 다른 파일은 .gitignore)
+# - 옵션에서 쓰기 : "bundle": {"domains": "domains/example.yaml"}  (또는 JSON 배열을 바로)
+# - LLM 은 아래 name 중 하나만 고를 수 있다. 맞는 것이 없으면 fallback
+# - 이름을 바꿀 때는 renamed_from 에 옛 이름을 적으면 잠금 파일의 옛 값이 새 이름으로 옮겨진다
+# - 주제는 태그 · x-…-domain 에만 들어가고 경로(문서 id)에는 들어가지 않는다
+domains:
+  - name: 인사 · 근태
+    hint: 취업규칙 · 휴가 · 근무시간 · 징계
+  - name: 복리후생
+    hint: 경조사 · 학자금 · 의료비 · 동호회 · 대출
+  - name: 재무 · 회계
+    hint: 예산 · 결산 · 출장비 · 법인카드
+  - name: 자산 · 구매
+    hint: 비품 · 유형자산 · 계약
+  - name: 정보보안
+    hint: 보안 정책 · 암호화 · 접근 통제
+  - name: 윤리 · 준법
+    hint: 청탁금지 · 내부 통제 · 감사
+fallback: 기타
+multi: false        # true 면 문서 하나에 주제 여러 개 (첫 값이 대표)
+topic_index: false  # true 면 루트 index.md 의 주제별 묶음을 주제 개념 파일로도 씀 (아직 안 씀)

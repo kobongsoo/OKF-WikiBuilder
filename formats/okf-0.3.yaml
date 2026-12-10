@@ -1,0 +1,45 @@
+#----------------------------------------------------------------------
+# OKF v0.3 형식 프로필 (설계서 4.10)
+# - 내부 모델의 이름 → 이 판의 키 이름 · 값 목록 · 예약 파일 · 링크 규칙
+# - 새 판(0.4 …)이 키 이름 · 목록만 바꾸면 이 파일을 복사해 고친 것을 format.profile 로 주면 된다
+#   => 동작이 바뀐 판은 adapter 를 새로 만들어야 한다 (crates/okfb-core/src/format.rs)
+#----------------------------------------------------------------------
+okf_version: "0.3"
+adapter: "v0_3"
+spec: "https://raw.githubusercontent.com/open-knowledge-format/open-knowledge-format/527e81aff55992be21507e97004286789126f88c/SPEC.md"
+
+concept:
+  file_ext: ".md"
+  required: ["type"]
+  recommended: ["title", "description"]
+  # 내부 이름 → 이 판의 키 이름 (적지 않은 키는 이름 그대로)
+  keys:
+    type: "type"
+    title: "title"
+    description: "description"
+    resource: "resource"
+    tags: "tags"
+    sources: "sources"
+    generated: "generated"
+    verified: "verified"
+    status: "status"
+    superseded_by: "superseded_by"
+    stale_after: "stale_after"
+  trust_keys: {by: "by", at: "at"}
+  source_keys: {id: "id", resource: "resource", title: "title", last_modified: "last_modified"}
+  source_required: ["resource"]
+  status_values: ["draft", "stable", "deprecated"]
+  status_default: "stable"
+  actor_prefixes: ["human:", "team:", "process:"]
+  extension_prefix: "x-"
+  timestamp_keys: ["stale_after"]
+  path_keys: ["resource", "computation", "superseded_by"]
+
+links:
+  root_prefix: "/"
+  relative_base: "file_dir"        # v0.3 : 그 파일의 폴더 기준 (v0.2 는 root)
+  typed_relations: false
+
+reserved_files:
+  index: {name: "index.md", bundle_keys: ["okf_version", "title", "description", "license"]}
+  log: {name: "log.md", title: "# 번들 변경 기록"}

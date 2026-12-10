@@ -1,0 +1,17 @@
+; okf_builder 내보낸 함수 목록 — MSVC 용 가져오기 라이브러리(.lib) 만들 때 씀
+;   lib /nologo /def:okf_builder.def /machine:x64 /out:okf_builder.lib
+LIBRARY okf_builder
+EXPORTS
+    okfb_abi_version
+    okfb_version
+    okfb_last_error
+    okfb_free
+    okfb_open
+    okfb_close
+    okfb_set_llm
+    okfb_formats
+    okfb_plan
+    okfb_build
+    okfb_validate
+    okfb_migrate
+    okfb_profile

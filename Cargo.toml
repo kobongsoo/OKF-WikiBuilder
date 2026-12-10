@@ -1,0 +1,35 @@
+#----------------------------------------------------------------------
+# OKF-WikiBuilder — 문서 폴더 → OKF 지식 번들(LLM 위키) 생성 라이브러리
+# - 설계서 : OKF/plan/OKF빌더_DLL_설계서_20261210.md
+#   okfb-core — 생성기 본체(rlib)
+#   okfb-ffi  — C ABI 라이브러리 (okf_builder.dll / libokf_builder.so / .dylib)
+#   okfb-cli  — 시험 CLI (okfb)
+#----------------------------------------------------------------------
+[workspace]
+resolver = "2"
+members = ["crates/okfb-core", "crates/okfb-ffi", "crates/okfb-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+fancy-regex = "0.14"
+once_cell = "1"
+libloading = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+unicode-normalization = "0.1"
+sha2 = "0.10"
+yaml-rust2 = "0.10"
+ureq = { version = "2", features = ["json"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "unwind"

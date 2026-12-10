@@ -1,0 +1,2 @@
+{"plan": {"mode": "rule"}, "summary": {"enabled": false},
+ "bundle": {"title": "가나다 시험 번들", "description": "교차 빌드 · CLI 시험용", "license": "CC0-1.0"}}

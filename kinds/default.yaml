@@ -1,0 +1,137 @@
+#----------------------------------------------------------------------
+# 문서 종류 표 — 기본 (설계서 4.1, 2026-12-10 정함: 종류별 폴더)
+# - LLM 은 kinds 의 이름 안에서만 종류를 고른다. 새 종류는 코드가 아니라 이 파일에 더한다.
+# - folder 가 같은 종류가 여럿이면 index.md 설명은 먼저 나온 것을 쓴다
+# - markers : 이 종류의 단위(절)를 끊을 때 쓸 수 있는 표시 (설계서 4.2 꼴 모음)
+# - summary : 요약 개념(LLM + 인용 검사)으로 뽑을 type — 빈 목록이면 끔
+#----------------------------------------------------------------------
+name: "default"
+kinds:
+  regulation:
+    label: "사내 규정 · 지침 · 규칙 · 제도"
+    folder: "regulations"
+    folder_description: "사내 규정 · 지침 · 제도의 판별 문서와 그 조항"
+    doc_type: "Regulation"
+    unit_type: "Article"
+    unit_word: "조항"
+    versioned: true
+    chapter_index: false
+    markers: ["article", "numbered", "korean_order", "heading_level"]
+    summary: ["Benefit", "Term", "Procedure", "Role"]
+  law:
+    label: "법률 · 시행령 · 시행규칙 · 고시"
+    folder: "laws"
+    folder_description: "법률 · 시행령 · 고시의 판별 문서와 그 조문"
+    doc_type: "Law"
+    unit_type: "Article"
+    unit_word: "조문"
+    versioned: true
+    chapter_index: true
+    markers: ["article"]
+    summary: ["Term", "Procedure", "Role"]
+  casebook:
+    label: "사례집 · Q&A · 상담 사례"
+    folder: "casebooks"
+    folder_description: "사례집 · Q&A 와 그 사례"
+    doc_type: "CaseBook"
+    unit_type: "Case"
+    unit_word: "사례"
+    versioned: false
+    chapter_index: true
+    markers: ["q_number", "case", "numbered", "heading_level"]
+    summary: []
+  manual:
+    label: "매뉴얼 · 안내서 · 가이드 · 교재"
+    folder: "manuals"
+    folder_description: "매뉴얼 · 안내서 · 가이드와 그 절"
+    doc_type: "Manual"
+    unit_type: "Section"
+    unit_word: "절"
+    versioned: false
+    chapter_index: true
+    markers: ["numbered", "korean_order", "roman", "heading_level"]
+    summary: ["Procedure", "Term"]
+  report:
+    label: "보고서 · 검토서 · 분석 자료"
+    folder: "reports"
+    folder_description: "보고서 · 검토서와 그 절"
+    doc_type: "Report"
+    unit_type: "Section"
+    unit_word: "절"
+    versioned: false
+    chapter_index: true
+    markers: ["numbered", "roman", "korean_order", "heading_level"]
+    summary: []
+  presentation:
+    label: "발표 자료 (pptx 등)"
+    folder: "presentations"
+    folder_description: "발표 자료와 그 쪽"
+    doc_type: "Deck"
+    unit_type: "Slide"
+    unit_word: "쪽"
+    versioned: false
+    chapter_index: true
+    markers: ["page", "heading_level"]
+    summary: []
+  form:
+    label: "서식 · 양식 · 신청서"
+    folder: "forms"
+    folder_description: "서식 · 양식"
+    doc_type: "Form"
+    unit_type: "Section"
+    unit_word: "부분"
+    versioned: false
+    chapter_index: false
+    markers: ["whole"]
+    summary: []
+  notice:
+    label: "공문 · 공지 · 회의록"
+    folder: "notices"
+    folder_description: "공문 · 공지 · 회의록과 그 절"
+    doc_type: "Notice"
+    unit_type: "Section"
+    unit_word: "절"
+    versioned: false
+    chapter_index: false
+    markers: ["numbered", "korean_order", "heading_level", "whole"]
+    summary: []
+  other:
+    label: "위에 없는 것"
+    folder: "documents"
+    folder_description: "그 밖의 문서와 그 절"
+    doc_type: "Document"
+    unit_type: "Section"
+    unit_word: "절"
+    versioned: false
+    chapter_index: true
+    markers: ["numbered", "roman", "korean_order", "heading_level", "page", "whole"]
+    summary: []
+# 규칙 판정기(plan.mode=rule · LLM 실패 때)가 쓰는 종류 이름
+rule_kinds: {regulation: "regulation", manual: "manual", casebook: "casebook"}
+summary_types:
+  Benefit:
+    folder: "benefits"
+    folder_description: "회사가 주는 지원 제도 · 급부 (LLM 정리, 원문 인용 검사 통과)"
+    meaning: "회사가 임직원에게 주는 것 (돈 · 휴가 · 대출 · 물품 · 수당 · 경비 지원). category 는 money | leave | loan | goods | allowance | expense 중 하나."
+    sections: ["요약", "대상", "지급 기준", "신청", "기타"]
+    categories: ["money", "leave", "loan", "goods", "allowance", "expense"]   # category 로 쓸 수 있는 값 (없으면 category 안 씀)
+  Term:
+    folder: "terms"
+    folder_description: "용어 정의 (LLM 정리, 원문 인용 검사 통과)"
+    meaning: "문서가 정의하거나 뜻을 정해 쓰는 용어."
+    sections: ["정의", "쓰이는 곳", "기타"]
+  Procedure:
+    folder: "procedures"
+    folder_description: "신청 · 승인 · 처리 절차 (LLM 정리, 원문 인용 검사 통과)"
+    meaning: "신청 · 승인 · 처리 · 신고 절차 (순서가 있는 일)."
+    sections: ["단계", "서류", "기한", "기타"]
+  Role:
+    folder: "roles"
+    folder_description: "결재권자 · 담당 부서 · 위원회 (LLM 정리, 원문 인용 검사 통과)"
+    meaning: "결재권자 · 담당 부서 · 위원회 · 책임자와 그 역할."
+    sections: ["맡는 일", "기타"]
+sources:
+  folder: "sources"
+  folder_description: "원본 파일 (모든 출처의 닻)"
+chapter_folder: "장"
+agents_template: ""        # 비우면 이 표로 AGENTS.md 를 만든다

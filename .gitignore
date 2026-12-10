@@ -1,0 +1,19 @@
+# 빌드 결과
+/target/
+/dist/
+# 공개하면 안 되는 것 (설계서 5.4) — 실제 문서 · 번들 · 정답지 · 주제 목록 · 내부 주소
+/tests/private/
+/domains/*
+!/domains/example.yaml
+# 회사 · 기관에 맞춘 종류 표도 공개하지 않음 (기본 · 비교용만 저장소에)
+/kinds/*
+!/kinds/default.yaml
+!/kinds/company-v1.yaml
+!/kinds/company-v1.AGENTS.md
+*.okf-cache/
+.okf-cache/
+# 파이썬 · 편집기
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
