@@ -56,6 +56,8 @@ int32_t okfb_build(OkfbHandle* h, const char* src_dir, const char* bundle_dir, c
 int32_t okfb_validate(OkfbHandle* h, const char* bundle_dir, char** out_json);
 /* 판 옮기기 — 원본 파싱 · LLM 없이 */
 int32_t okfb_migrate(OkfbHandle* h, const char* bundle_dir, const char* to_okf_version, const char* call_opts_json, char** out_json);
+/* 번들 읽기 — 개념들(앞머리 · 본문 · 풀린 본문 링크 · 신뢰 등급)을 JSON 으로 (LLM · sdp 없이) */
+int32_t okfb_read_bundle(OkfbHandle* h, const char* bundle_dir, char** out_json);
 /* 문서 하나의 요약표 (LLM 에 들어가는 것) */
 int32_t okfb_profile(OkfbHandle* h, const char* file_path, char** out_json);
 

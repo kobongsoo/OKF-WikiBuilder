@@ -1,0 +1,2 @@
+# 시험 원본은 파싱 캐시 키가 sha256 이라 줄바꿈을 바꾸면 안 됨 (Windows core.autocrlf 대비)
+tests/samples/src/** -text

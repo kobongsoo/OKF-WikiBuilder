@@ -121,6 +121,10 @@ def load_library(lib_path:str=''):
     lib.okfb_profile.restype = ctypes.c_int32
     lib.okfb_formats.argtypes = [ctypes.c_void_p, char_out]
     lib.okfb_formats.restype = ctypes.c_int32
+    # [bong][2026-12-10] 번들 읽기 (옛 DLL 에는 없으므로 있을 때만)
+    if hasattr(lib, 'okfb_read_bundle'):
+        lib.okfb_read_bundle.argtypes = [ctypes.c_void_p, ctypes.c_char_p, char_out]
+        lib.okfb_read_bundle.restype = ctypes.c_int32
 
     # ABI 판 확인
     abi = lib.okfb_abi_version()
@@ -282,6 +286,28 @@ class OkfBuilder:
     def profile(self, file_path:str)->dict:
         out_pointer = ctypes.c_void_p()
         code = self.lib.okfb_profile(self.handle, str(file_path).encode('utf-8'), ctypes.byref(out_pointer))
+        result = self._take_json(out_pointer)
+        self._check(code, result)
+        return result
+
+    #------------------------------------------------------------------
+    # 번들 읽기 (DLL 함수 okfb_read_bundle 호출)
+    #=> 번들 폴더의 개념 파일들을 DLL 이 읽어서 JSON 으로 돌려준다.
+    #    호스트(Python)가 OKF 앞머리 · 링크 해석 코드를 따로 갖지 않아도 된다.
+    #    1) DLL 에 폴더 경로를 넘겨 JSON 글을 받음
+    #    2) dict 로 바꾸고 DLL 메모리는 okfb_free 로 해제
+    #
+    # -in: bundle_dir = 번들 루트 폴더 경로
+    #
+    # -out: result = {"root", "okf_version", "metadata", "concepts":[…], "non_concepts", "parse_errors"}
+    # -out: error = 폴더가 없으면 OkfbError(EIO), DLL 이 옛 판이라 함수가 없으면 OkfbError(ERUNTIME)
+    #------------------------------------------------------------------
+    def read_bundle(self, bundle_dir:str)->dict:
+        # 옛 DLL 은 이 함수가 없으므로 분명한 오류로 알린다
+        if not hasattr(self.lib, 'okfb_read_bundle'):
+            raise OkfbError(OKFB_ERUNTIME, 'DLL 에 okfb_read_bundle 이 없음 (0.1.1 이상으로 다시 빌드)')
+        out_pointer = ctypes.c_void_p()
+        code = self.lib.okfb_read_bundle(self.handle, str(bundle_dir).encode('utf-8'), ctypes.byref(out_pointer))
         result = self._take_json(out_pointer)
         self._check(code, result)
         return result

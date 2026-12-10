@@ -10,7 +10,7 @@ resolver = "2"
 members = ["crates/okfb-core", "crates/okfb-ffi", "crates/okfb-cli"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 

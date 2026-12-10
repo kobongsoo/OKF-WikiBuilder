@@ -611,6 +611,111 @@ pub unsafe extern "C" fn okfb_profile(handle: *mut OkfbHandle, file_path: *const
 }
 
 //------------------------------------------------------------------
+// [bong][2026-12-10] 개념의 신뢰 등급 (unverified < machine-confirmed < human-reviewed)
+// => verified[].by 가 사람 · 팀 행위자면 사람 검토, 다른 확인 이벤트가 있으면 기계 확인, 없으면 미확인
+//------------------------------------------------------------------
+fn trust_tier_of(meta: &serde_json::Map<String, Value>) -> &'static str {
+    let events: Vec<&Value> = match meta.get("verified") {
+        Some(Value::Array(items)) => items.iter().collect(),
+        Some(Value::Object(_)) => vec![meta.get("verified").unwrap()],
+        _ => Vec::new(),
+    };
+    let mut has_machine = false;
+    for event in events {
+        let actor = event.get("by").and_then(|value| value.as_str()).unwrap_or("");
+        if actor.is_empty() {
+            continue; // by 가 빠진 확인은 무시 (검사기와 같음)
+        }
+        if actor.starts_with("human:") || actor.starts_with("team:") {
+            return "human-reviewed";
+        }
+        has_machine = true;
+    }
+    if has_machine {
+        "machine-confirmed"
+    } else {
+        "unverified"
+    }
+}
+
+//------------------------------------------------------------------
+// [bong][2026-12-10] 번들 하나를 JSON 으로 (호스트가 OKF 파서를 따로 두지 않게)
+// -out: {"root","okf_version","metadata","concepts":[{rel_path, concept_id, type, title, description,
+//        status, trust, tags, meta, body, links:{본문 링크 대상 글: 번들 안 경로 | null}}],
+//        "non_concepts","parse_errors"}
+//------------------------------------------------------------------
+fn bundle_json(bundle_path: &Path, profile: &FormatProfile) -> Result<Value, String> {
+    use okfb_core::model::{concept_id_from_path, link_target_of, load_bundle, resolve_bundle_path, MARKDOWN_LINK};
+    let bundle = load_bundle(bundle_path, profile)?;
+    let mut concepts: Vec<Value> = Vec::with_capacity(bundle.concepts.len());
+    for concept in &bundle.concepts {
+        // 본문 링크 대상 → 번들 안 경로 (외부 · 루트 밖이면 null)
+        let mut links = serde_json::Map::new();
+        for captures in MARKDOWN_LINK.captures_iter(&concept.body) {
+            let raw_target = link_target_of(&captures);
+            if links.contains_key(&raw_target) {
+                continue;
+            }
+            let resolved = resolve_bundle_path(&raw_target, &concept.rel_path, profile);
+            links.insert(raw_target, resolved.map(Value::String).unwrap_or(Value::Null));
+        }
+        let tags = match concept.meta.get("tags") {
+            Some(Value::Array(items)) => Value::Array(items.clone()),
+            _ => Value::Array(Vec::new()),
+        };
+        concepts.push(json!({
+            "rel_path": concept.rel_path,
+            "concept_id": concept_id_from_path(&concept.rel_path),
+            "type": concept.type_name(),
+            "title": concept.title(),
+            "description": concept.description(),
+            "status": concept.status(profile),
+            "trust": trust_tier_of(&concept.meta),
+            "tags": tags,
+            "meta": Value::Object(concept.meta.clone()),
+            "body": concept.body,
+            "links": Value::Object(links),
+        }));
+    }
+    let parse_errors: Vec<Value> = bundle.parse_errors.iter().map(|(path, error)| json!({"path": path, "error": error})).collect();
+    Ok(json!({
+        "root": bundle_path.to_string_lossy(),
+        "okf_version": bundle.okf_version(),
+        "metadata": Value::Object(bundle.metadata.clone()),
+        "concepts": concepts,
+        "non_concepts": bundle.non_concepts,
+        "parse_errors": parse_errors,
+    }))
+}
+
+//------------------------------------------------------------------
+// [bong][2026-12-10] 번들 읽기 — 개념들을 앞머리(내부 이름) · 본문 · 풀린 링크와 함께 JSON 으로
+// => 번들 index.md 의 okf_version 판 프로필로 읽는다 (판 이름이 달라도 내부 이름으로 맞춰 줌)
+//------------------------------------------------------------------
+#[no_mangle]
+pub unsafe extern "C" fn okfb_read_bundle(handle: *mut OkfbHandle, bundle_dir: *const c_char, out_json: *mut *mut c_char) -> i32 {
+    guard(|| {
+        let handle = match handle.as_ref() {
+            Some(handle) => handle,
+            None => {
+                set_error("핸들이 널");
+                return Ok(OKFB_EINVAL);
+            }
+        };
+        let bundle_text = read_str(bundle_dir, "")?;
+        let bundle_path = PathBuf::from(&bundle_text);
+        if !bundle_path.is_dir() {
+            set_error(&format!("번들 폴더 없음: {}", bundle_text));
+            return Ok(OKFB_EIO);
+        }
+        let profile = profile_for_bundle(&bundle_path, &[&handle.builder.profile])?;
+        let result = bundle_json(&bundle_path, &profile)?;
+        put_json(out_json, &result);
+        Ok(OKFB_OK)
+    })
+}
+
+//------------------------------------------------------------------
 // 쓸 수 있는 OKF 판 목록
 //------------------------------------------------------------------
 #[no_mangle]
