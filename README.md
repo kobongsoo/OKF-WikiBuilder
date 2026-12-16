@@ -74,6 +74,7 @@ export OKFB_SDP_LIB=/path/to/libstruct_docparse.dylib
 okfb plan  ./docs --out ./bundle --options options.json   # 계획만 (개념 파일은 쓰지 않고 okf.lock.json 만)
 okfb build ./docs --out ./bundle --options options.json   # 만들기 (있으면 증분)
 okfb validate ./bundle                                     # OKF 적합성 검사 (부적합이면 종료 코드 3)
+okfb validate ./bundle --all --errorbook ./bundle/.okf-lint/errorbook.yaml   # [0.1.2] 경고 전부 + 오류장부(회차 비교)
 ```
 
 ### Python

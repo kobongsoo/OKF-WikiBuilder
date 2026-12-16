@@ -29,6 +29,7 @@ use okfb_core::llm::{CallbackLlm, LlmBackend};
 use okfb_core::migrate::{migrate_bundle, profile_for_bundle};
 use okfb_core::options::{CallOptions, Options};
 use okfb_core::validate::validate_bundle;
+use okfb_core::errorbook::{lint_bundle, LintOptions}; // [bong][2026-12-16] okfb_validate_ex (AR-002)
 use serde_json::{json, Value};
 
 //----------------------------------------------------------------------
@@ -524,6 +525,60 @@ pub unsafe extern "C" fn okfb_validate(handle: *mut OkfbHandle, bundle_dir: *con
         let profile = profile_for_bundle(&bundle_path, &[&handle.builder.profile])?;
         let report = validate_bundle(&bundle_path, &profile)?;
         put_json(out_json, &report.to_json(200));
+        if !report.is_conformant() {
+            set_error("번들이 OKF 적합성 검사를 통과하지 못함");
+            return Ok(OKFB_EINVALID);
+        }
+        Ok(OKFB_OK)
+    })
+}
+
+//------------------------------------------------------------------
+// [bong][2026-12-16] 검사 확장 (AR-002) — 옵션 JSON 으로 경고 전부 · 오류장부 · 규칙 켜기
+// => 기존 okfb_validate 는 시그니처 · 기본 동작(경고 200개) 그대로 두고(ABI 호환) 새 기능은 여기로
+// -in : bundle_dir = 번들 루트
+// -in : options_json = '{"all_warnings": true, "errorbook": "/…/.okf-lint/errorbook.yaml", "rules": {"status_trust_mismatch": false}}'
+//       (널 · '' 이면 기본값 = okfb_validate 와 같은 결과 + 항목 id 등 추가 필드)
+// -out: out_json = 검사 결과 JSON (부적합이면 EINVALID 를 돌려주되 결과는 채움)
+//------------------------------------------------------------------
+#[no_mangle]
+pub unsafe extern "C" fn okfb_validate_ex(
+    handle: *mut OkfbHandle,
+    bundle_dir: *const c_char,
+    options_json: *const c_char,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    guard(|| {
+        // 1) 핸들
+        let handle = match handle.as_ref() {
+            Some(handle) => handle,
+            None => {
+                set_error("핸들이 널");
+                return Ok(OKFB_EINVAL);
+            }
+        };
+        // 2) 번들 폴더
+        let bundle_text = read_str(bundle_dir, "")?;
+        let bundle_path = PathBuf::from(&bundle_text);
+        if !bundle_path.is_dir() {
+            set_error(&format!("번들 폴더 없음: {}", bundle_text));
+            return Ok(OKFB_EIO);
+        }
+        // 3) 옵션 (잘못된 JSON 은 EINVAL)
+        let options_text = read_str(options_json, "")?;
+        let options = match LintOptions::from_json(&options_text) {
+            Ok(options) => options,
+            Err(error) => {
+                set_error(&error);
+                return Ok(OKFB_EINVAL);
+            }
+        };
+        // 4) 검사 + 오류장부 (CLI okfb validate 와 같은 함수)
+        let profile = profile_for_bundle(&bundle_path, &[&handle.builder.profile])?;
+        let now = okfb_core::build::now_iso();
+        let report = lint_bundle(&bundle_path, &profile, &options, &now)?;
+        put_json(out_json, &report.to_json(options.max_warnings()));
+        // 5) 적합성
         if !report.is_conformant() {
             set_error("번들이 OKF 적합성 검사를 통과하지 못함");
             return Ok(OKFB_EINVALID);

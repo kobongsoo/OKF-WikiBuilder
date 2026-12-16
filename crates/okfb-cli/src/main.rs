@@ -2,7 +2,7 @@
 // okfb — OKF 빌더 명령줄 (설계서 3.6)
 // - 실행 : okfb build <원본폴더>... --out <번들폴더> [--options opts.json] [--call call.json]
 //         okfb plan <원본폴더>... --out <번들폴더> [--options …]   (계획만 · 잠금 파일)
-//         okfb validate <번들> [--json] · okfb migrate <번들> --to 0.4 · okfb profile <파싱결과.json> · okfb formats
+//         okfb validate <번들> [--json] [--all] [--errorbook <파일>] [--status-trust] · okfb migrate <번들> --to 0.4 · okfb profile <파싱결과.json> · okfb formats
 //          okfb validate <번들폴더> [--options opts.json]
 //          okfb version
 // - DLL 과 같은 okfb-core 를 쓰므로 결과가 같다
@@ -13,6 +13,10 @@ use std::process::ExitCode;
 
 use okfb_core::build::Builder;
 use okfb_core::options::{CallOptions, Options};
+
+// [bong][2026-12-16] 값을 받지 않는 스위치 — 뒤에 오는 번들 경로를 값으로 먹지 않게 (AR-002)
+// => 예: 'okfb validate --all <번들>' 에서 <번들> 이 --all 의 값이 되던 문제
+const SWITCH_FLAGS: [&str; 3] = ["json", "all", "status-trust"];
 
 //------------------------------------------------------------------
 // 명령줄 인자 나누기
@@ -25,7 +29,8 @@ fn split_args(args: &[String]) -> (Vec<String>, Vec<(String, String)>) {
     while index < args.len() {
         let arg = &args[index];
         if let Some(name) = arg.strip_prefix("--") {
-            let has_value = index + 1 < args.len() && !args[index + 1].starts_with("--");
+            let is_switch = SWITCH_FLAGS.contains(&name); // [bong][2026-12-16] 스위치는 값 없음
+            let has_value = !is_switch && index + 1 < args.len() && !args[index + 1].starts_with("--");
             if has_value {
                 flags.push((name.to_string(), args[index + 1].clone()));
                 index += 2;
@@ -92,6 +97,10 @@ fn run_build(positional: &[String], flags: &[(String, String)]) -> Result<i32, S
 
 //------------------------------------------------------------------
 // validate 명령 => 적합하면 0, 부적합이면 3
+// [bong][2026-12-16] AR-002 옵션 (DLL okfb_validate_ex 와 같은 lint_bundle 을 씀)
+// -option : --all = 경고를 200개에서 자르지 않음 (JSON)
+// -option : --errorbook <파일> = 오류장부를 읽어 비교하고 새로 씀 (new · open · closed)
+// -option : --status-trust = status_trust_mismatch 규칙 켜기 (기본 꺼짐)
 //------------------------------------------------------------------
 fn run_validate(positional: &[String], flags: &[(String, String)]) -> Result<i32, String> {
     if positional.is_empty() {
@@ -102,9 +111,15 @@ fn run_validate(positional: &[String], flags: &[(String, String)]) -> Result<i32
     // [bong][2026-12-10] 번들 index.md 의 okf_version 판으로 검사 (DLL 의 okfb_validate 와 같게)
     let bundle_path = std::path::Path::new(&positional[0]);
     let profile = okfb_core::migrate::profile_for_bundle(bundle_path, &[&builder.profile])?;
-    let report = okfb_core::validate::validate_bundle(bundle_path, &profile)?;
+    // [bong][2026-12-16] 점검 옵션 → 검사 + 오류장부
+    let mut lint_options = okfb_core::errorbook::LintOptions::default();
+    lint_options.all_warnings = flag(flags, "all").is_some();
+    lint_options.errorbook = flag(flags, "errorbook").unwrap_or("").to_string();
+    lint_options.rules.status_trust_mismatch = flag(flags, "status-trust").is_some();
+    let now = okfb_core::build::now_iso();
+    let report = okfb_core::errorbook::lint_bundle(bundle_path, &profile, &lint_options, &now)?;
     if flag(flags, "json").is_some() {
-        println!("{}", serde_json::to_string_pretty(&report.to_json(200)).unwrap_or_default());
+        println!("{}", serde_json::to_string_pretty(&report.to_json(lint_options.max_warnings())).unwrap_or_default());
     } else {
         println!("{}", report.to_text(15));
     }

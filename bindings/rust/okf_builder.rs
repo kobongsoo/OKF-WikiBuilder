@@ -37,6 +37,8 @@ type FnOpen = unsafe extern "C" fn(*const c_char, LogFn, *mut c_void, *mut *mut 
 type FnClose = unsafe extern "C" fn(*mut c_void);
 type FnRun = unsafe extern "C" fn(*mut c_void, *const c_char, *const c_char, *const c_char, ProgressFn, *mut c_void, *mut *mut c_char) -> i32;
 type FnOnePath = unsafe extern "C" fn(*mut c_void, *const c_char, *mut *mut c_char) -> i32;
+// [bong][2026-12-16] okfb_validate_ex (h, 번들, 옵션 JSON, out)
+type FnValidateEx = unsafe extern "C" fn(*mut c_void, *const c_char, *const c_char, *mut *mut c_char) -> i32;
 type FnMigrate = unsafe extern "C" fn(*mut c_void, *const c_char, *const c_char, *const c_char, *mut *mut c_char) -> i32;
 type FnFormats = unsafe extern "C" fn(*mut c_void, *mut *mut c_char) -> i32;
 type FnFree = unsafe extern "C" fn(*mut c_char);
@@ -73,6 +75,7 @@ pub struct OkfBuilder {
     plan_fn: FnRun,
     build_fn: FnRun,
     validate_fn: FnOnePath,
+    validate_ex_fn: Option<FnValidateEx>, // [bong][2026-12-16] 0.1.2 부터 (옛 DLL 이면 None)
     migrate_fn: FnMigrate,
     profile_fn: FnOnePath,
     formats_fn: FnFormats,
@@ -120,6 +123,7 @@ impl OkfBuilder {
                 plan_fn: get!(b"okfb_plan\0"),
                 build_fn: get!(b"okfb_build\0"),
                 validate_fn: get!(b"okfb_validate\0"),
+                validate_ex_fn: lib.get::<FnValidateEx>(b"okfb_validate_ex\0").ok().map(|symbol| *symbol),
                 migrate_fn: get!(b"okfb_migrate\0"),
                 profile_fn: get!(b"okfb_profile\0"),
                 formats_fn: get!(b"okfb_formats\0"),
@@ -193,6 +197,23 @@ impl OkfBuilder {
         let code = unsafe { (self.validate_fn)(self.handle, bundle.as_ptr(), &mut out) };
         let result = self.take_json(out);
         self.check(code, None)?;
+        Ok(result)
+    }
+
+    // [bong][2026-12-16] 검사 확장 (0.1.2) — 경고 전부 · 오류장부
+    // -in : all_warnings = 경고를 200개에서 자르지 않음, errorbook = 오류장부 경로 ('' 이면 안 씀)
+    pub fn validate_ex(&self, bundle_dir: &str, all_warnings: bool, errorbook: &str) -> Result<Value, OkfbError> {
+        let function = match self.validate_ex_fn {
+            Some(function) => function,
+            None => return Err(OkfbError { code: OKFB_ERUNTIME, msg: "DLL 에 okfb_validate_ex 가 없음 (0.1.2 이상으로 다시 빌드)".into(), result: None }),
+        };
+        let bundle = CString::new(bundle_dir).unwrap();
+        let options_text = serde_json::json!({"all_warnings": all_warnings, "errorbook": errorbook}).to_string();
+        let options = CString::new(options_text).unwrap();
+        let mut out: *mut c_char = std::ptr::null_mut();
+        let code = unsafe { function(self.handle, bundle.as_ptr(), options.as_ptr(), &mut out) };
+        let result = self.take_json(out);
+        self.check(code, Some(result.clone()))?;
         Ok(result)
     }
 

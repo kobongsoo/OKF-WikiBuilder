@@ -54,6 +54,8 @@ int32_t okfb_build(OkfbHandle* h, const char* src_dir, const char* bundle_dir, c
                    okfb_progress_fn progress, void* user, char** out_json);
 /* 검사 — 번들 index.md 의 okf_version 판으로 */
 int32_t okfb_validate(OkfbHandle* h, const char* bundle_dir, char** out_json);
+/* 검사 확장 (0.1.2) — options_json = {"all_warnings":bool, "errorbook":"경로", "rules":{"status_trust_mismatch":bool}} (널이면 기본) */
+int32_t okfb_validate_ex(OkfbHandle* h, const char* bundle_dir, const char* options_json, char** out_json);
 /* 판 옮기기 — 원본 파싱 · LLM 없이 */
 int32_t okfb_migrate(OkfbHandle* h, const char* bundle_dir, const char* to_okf_version, const char* call_opts_json, char** out_json);
 /* 번들 읽기 — 개념들(앞머리 · 본문 · 풀린 본문 링크 · 신뢰 등급)을 JSON 으로 (LLM · sdp 없이) */

@@ -125,6 +125,10 @@ def load_library(lib_path:str=''):
     if hasattr(lib, 'okfb_read_bundle'):
         lib.okfb_read_bundle.argtypes = [ctypes.c_void_p, ctypes.c_char_p, char_out]
         lib.okfb_read_bundle.restype = ctypes.c_int32
+    # [bong][2026-12-16] 검사 확장 (0.1.2 부터 — 옛 DLL 에는 없으므로 있을 때만)
+    if hasattr(lib, 'okfb_validate_ex'):
+        lib.okfb_validate_ex.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, char_out]
+        lib.okfb_validate_ex.restype = ctypes.c_int32
 
     # ABI 판 확인
     abi = lib.okfb_abi_version()
@@ -265,6 +269,27 @@ class OkfBuilder:
     def validate(self, bundle_dir:str)->dict:
         out_pointer = ctypes.c_void_p()
         code = self.lib.okfb_validate(self.handle, str(bundle_dir).encode('utf-8'), ctypes.byref(out_pointer))
+        result = self._take_json(out_pointer)
+        self._check(code, result)
+        return result
+
+    #------------------------------------------------------------------
+    # [bong][2026-12-16] 검사 확장 (DLL 함수 okfb_validate_ex, 0.1.2 부터)
+    # -in : bundle_dir = 번들 루트 폴더 경로
+    # -option : all_warnings = True 면 경고를 200개에서 자르지 않음 (default=False)
+    # -option : errorbook = 오류장부 경로 ('…/.okf-lint/errorbook.yaml', '' 이면 안 씀)
+    # -option : status_trust_mismatch = stable 인데 verified 없음 규칙 켜기 (default=False)
+    # -out: dict = 검사 결과 (항목마다 issue_id · target · suggestion, 장부를 쓰면 status · errorbook)
+    #       부적합이면 OkfbError(EINVALID) 의 result 에 보고서
+    #------------------------------------------------------------------
+    def validate_ex(self, bundle_dir:str, all_warnings:bool=False, errorbook:str='', status_trust_mismatch:bool=False)->dict:
+        if not hasattr(self.lib, 'okfb_validate_ex'):
+            raise OkfbError(OKFB_ERUNTIME, 'DLL 에 okfb_validate_ex 가 없음 (0.1.2 이상으로 다시 빌드)')
+        options = {'all_warnings': all_warnings, 'errorbook': str(errorbook or ''),
+                   'rules': {'status_trust_mismatch': status_trust_mismatch}}
+        out_pointer = ctypes.c_void_p()
+        code = self.lib.okfb_validate_ex(self.handle, str(bundle_dir).encode('utf-8'),
+                                         json.dumps(options, ensure_ascii=False).encode('utf-8'), ctypes.byref(out_pointer))
         result = self._take_json(out_pointer)
         self._check(code, result)
         return result

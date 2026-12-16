@@ -16,3 +16,4 @@ EXPORTS
     okfb_migrate
     okfb_profile
     okfb_read_bundle
+    okfb_validate_ex

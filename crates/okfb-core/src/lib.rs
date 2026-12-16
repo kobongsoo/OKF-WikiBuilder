@@ -17,6 +17,7 @@ pub mod writer;
 pub mod finalize;
 pub mod build;
 pub mod validate;
+pub mod errorbook; // [bong][2026-12-16] 오류장부 (AR-002)
 pub mod quote_check;
 pub mod llm;
 pub mod concepts;

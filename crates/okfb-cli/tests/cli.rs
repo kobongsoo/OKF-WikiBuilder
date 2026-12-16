@@ -408,6 +408,48 @@ fn validate_detects_broken_bundle() {
 }
 
 //------------------------------------------------------------------
+// [bong][2026-12-16] 5-1) validate 확장 (AR-002) — 결함 시험 번들 · --all 이 번들 경로를 먹지 않음 · --errorbook
+//------------------------------------------------------------------
+#[test]
+fn validate_lint_defects_and_errorbook() {
+    // 1) 결함 번들 → 5종 코드 (적합이므로 종료 0), 스위치를 번들 경로 앞에 둬도 됨
+    let bundle = samples().join("lint_defects").display().to_string();
+    let (code, stdout, stderr) = okfb(&["validate", "--all", "--json", &bundle]);
+    assert_eq!(code, 0, "{}{}", stdout, stderr);
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    let counts = &report["warning_counts"];
+    assert_eq!(counts["broken_link"], 1);
+    assert_eq!(counts["duplicate_title"], 2);
+    assert_eq!(counts["empty_body"], 1);
+    assert_eq!(counts["no_sources"], 1);
+    assert_eq!(counts["orphan_concept"], 1);
+    assert_eq!(report["warning_count"], 6);
+    assert!(counts.get("status_trust_mismatch").is_none()); // 기본 꺼짐
+
+    // 2) --status-trust 로 켬
+    let (_, stdout, _) = okfb(&["validate", &bundle, "--json", "--status-trust"]);
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(report["warning_counts"]["status_trust_mismatch"], 1);
+
+    // 3) --errorbook — 장부를 쓰고, 두 번째 회차는 모두 open
+    let workspace = Workspace::new("lint_errorbook");
+    let book = workspace.root.join("book/errorbook.yaml").display().to_string();
+    let (code, stdout, _) = okfb(&["validate", &bundle, "--json", "--errorbook", &book]);
+    assert_eq!(code, 0);
+    let first: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(first["errorbook"]["summary"]["new"], 6);
+    let (_, stdout, _) = okfb(&["validate", &bundle, "--errorbook", &book]);
+    assert!(stdout.contains("new 0, open 6, closed 0"), "{}", stdout);
+
+    // 4) 깨끗한 번들 → 경고 0
+    let clean = samples().join("lint_clean").display().to_string();
+    let (code, stdout, _) = okfb(&["validate", &clean, "--json", "--status-trust"]);
+    assert_eq!(code, 0);
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(report["warning_count"], 0);
+}
+
+//------------------------------------------------------------------
 // 6) LLM 모드 — 계획 · 주제 · 요약 개념(인용 검사) · 잠금 파일 · 두 번째 빌드는 LLM 0번
 //------------------------------------------------------------------
 #[test]
